@@ -16,10 +16,10 @@
  * hotspots:
  *   - { entity: sensor.my_car_battery, icon: mdi:battery, label: "", pos: [0.9, 0.6, -0.6] }
  *   - { entity: climate.my_car, icon: mdi:air-conditioner, cabin: true, pos: [0, 0.57, 0.33] }
- * cabin_target: [0, 0.62, 0.3]   cabin_orbit: "180deg 75deg 1.3m"   cabin_fov: "90deg"
+ * cabin_target: [0, 0.48, 0.15]   cabin_orbit: "180deg 55deg 1.1m"   cabin_fov: "90deg"
  * stats: [sensor.my_car_odometer, { entity: sensor.my_car_range, name: Range }]
  */
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const MV_URL = 'https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js';
 if (!customElements.get('model-viewer')) import(MV_URL);
 
@@ -38,6 +38,8 @@ const STRINGS = {
     e_label: 'Label (optional)', e_cabin: 'Inside the cabin (shown with the Cabin button)',
     e_place: '📍 Place', e_placing: 'Tap the car in the preview…', e_unplaced: 'not placed',
     e_add: '+ Add point', e_stats: 'Stats under the car', e_entities: 'Entities',
+    e_charge: 'Charging port (glows while this entity is on/charging)', e_power: 'Charging power sensor (W or kW)', e_level: 'Battery level sensor (%): the body fills up to it',
+    e_focus: 'Turn towards new alerts', e_icolor: 'Interior color', e_imat: 'Interior materials to tint (names or parts, comma separated)', e_cstyle: 'Charging animation (needs a charging-port point)', e_cfill: 'Battery filling up', e_cbreathe: 'Soft breathing', e_cnone: 'None (port rings only)', e_theme: 'Scene theme', e_auto: 'Follow Home Assistant', e_light: 'Light', e_dark: 'Dark',
     white: 'White', black: 'Black', grey: 'Grey', navy: 'Navy', blue: 'Blue', green: 'Green', red: 'Red',
   },
   it: {
@@ -52,6 +54,8 @@ const STRINGS = {
     e_label: 'Etichetta (facoltativa)', e_cabin: "Nell'abitacolo (visibile col pulsante Abitacolo)",
     e_place: '📍 Posiziona', e_placing: "Tocca l'auto nell'anteprima…", e_unplaced: 'non posizionato',
     e_add: '+ Aggiungi punto', e_stats: "Statistiche sotto l'auto", e_entities: "Entita'",
+    e_charge: "Presa di ricarica (si illumina quando questa entita' e' accesa/in carica)", e_power: 'Sensore potenza di carica (W o kW)', e_level: "Sensore livello batteria (%): la carrozzeria si riempie fino li'",
+    e_focus: 'Girati verso i nuovi avvisi', e_icolor: 'Colore interni', e_imat: 'Materiali interni da colorare (nomi o parti, separati da virgola)', e_cstyle: 'Animazione ricarica (serve il punto presa di ricarica)', e_cfill: 'Batteria che si riempie', e_cbreathe: 'Respiro leggero', e_cnone: 'Nessuna (solo anelli sulla presa)', e_theme: 'Tema della scena', e_auto: 'Come Home Assistant', e_light: 'Chiaro', e_dark: 'Scuro',
     white: 'Bianco', black: 'Nero', grey: 'Grigio', navy: 'Blu notte', blue: 'Blu', green: 'Verde', red: 'Rosso',
   },
 };
@@ -66,6 +70,9 @@ class Car3dCard extends HTMLElement {
     this._config = { height: 380, hotspots: [], stats: [], ...config };
     this._built = false;
     this._inCab = false;
+    if (this._chg) this._chargeLoop(false);
+    this._chg = undefined;
+    this._box = null;
     if (this._hass) { this._build(); this._update(); }
   }
 
@@ -122,7 +129,21 @@ class Car3dCard extends HTMLElement {
             font-size:12px;padding:3px 8px;white-space:nowrap;display:flex;gap:4px;align-items:center;
             box-shadow:0 0 10px #3aa0ff66;cursor:pointer;transform:translateY(-50%)}
           .hs ha-icon{--mdc-icon-size:16px;color:#7cc4ff}
-          .hs.bad{border-color:#ff5a5a;box-shadow:0 0 12px #ff5a5aaa}
+          .hs.bad{border-color:#ff5a5a;box-shadow:0 0 12px #ff5a5aaa;animation:c3blink 1.2s ease-in-out infinite}
+          @keyframes c3blink{50%{box-shadow:0 0 22px #ff3b3b;background:#5a1010e6}}
+          .hs.charge{position:relative}
+          .hs.charge.chg{border-color:#bfe8ff;box-shadow:0 0 12px #8fd3ff88}
+          .hs.charge.chg ha-icon{color:#bfe8ff}
+          .hs.charge.chg::before,.hs.charge.chg::after{content:'';position:absolute;left:50%;top:50%;width:26px;height:26px;
+            margin:-13px 0 0 -13px;border-radius:50%;border:1px solid #bfe8ffcc;animation:c3ring 3s ease-out infinite;pointer-events:none}
+          .hs.charge.chg::after{animation-delay:1.5s}
+          @keyframes c3ring{from{transform:scale(.7);opacity:.7}to{transform:scale(2.6);opacity:0}}
+          .wrap.light{background:radial-gradient(ellipse at 50% 70%,#ffffff 0%,#dfe7f1 75%)}
+          .wrap.light.incab{background:radial-gradient(ellipse at 50% 40%,#fbf3e8 0%,#e3dccf 75%)}
+          .wrap.light .title{color:#16324f;text-shadow:none}
+          .wrap.light .pill,.wrap.light .hs:not(.bad):not(.chg):not(.on){background:#ffffffe0;color:#17324d;border-color:#3a8fd6aa;box-shadow:0 2px 8px #0002}
+          .wrap.light .pill ha-icon,.wrap.light .hs:not(.bad):not(.chg):not(.on) ha-icon{color:#2b7bc4}
+          @media (prefers-reduced-motion: reduce){.hs.bad,.hs.charge.chg::before,.hs.charge.chg::after{animation:none}}
           .hs.bad ha-icon{color:#ff8a8a}
           .hs[data-visible="false"]{opacity:.25}
           .wrap .hs.cab{display:none}
@@ -155,7 +176,7 @@ class Car3dCard extends HTMLElement {
         <div class="stats"></div>
       </ha-card>`;
     this._mv = this.querySelector('model-viewer');
-    this._mv.addEventListener('load', () => { this._placeHotspots(); this._paint(); });
+    this._mv.addEventListener('load', () => { this._placeHotspots(); this._paint(); this._paintInterior(); });
     this._mv.addEventListener('error', () => { this.querySelector('.title').textContent = this._t('no_model'); });
 
     // Placing from the editor: a tap (not a drag) while "Place" is active
@@ -170,7 +191,7 @@ class Car3dCard extends HTMLElement {
 
     c.hotspots.forEach((h, i) => {
       const b = document.createElement('div');
-      b.className = h.cabin ? 'hs cab' : 'hs';
+      b.className = h.cabin ? 'hs cab' : h.charge ? 'hs charge' : 'hs';
       b.slot = `hotspot-${i}`;
       b.dataset.position = '0m 0m 0m';
       b.innerHTML = `<ha-icon icon="${h.icon || 'mdi:information'}"></ha-icon><span></span>`;
@@ -221,17 +242,180 @@ class Car3dCard extends HTMLElement {
   _paint() {
     const c = this._config;
     if (!c.color || !this._mv.model) return;
-    const rgb = Array.isArray(c.color) ? c.color.map((v) => v / 255)
-      : [0, 2, 4].map((i) => parseInt(c.color.replace('#', '').slice(i, i + 2), 16) / 255);
-    const keys = [].concat(c.paint_material || 'paint').map((k) => String(k).toLowerCase());
-    this._mv.model.materials
-      .filter((m) => keys.some((k) => m.name.toLowerCase().includes(k)))
-      .forEach((m) => {
+    // glTF color factors are LINEAR: convert from sRGB, or every color looks much lighter than picked
+    const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    const rgb = (Array.isArray(c.color) ? c.color.map((v) => v / 255)
+      : [0, 2, 4].map((i) => parseInt(c.color.replace('#', '').slice(i, i + 2), 16) / 255)).map(lin);
+    this._paintMats().forEach((m) => {
         const pbr = m.pbrMetallicRoughness;
         pbr.setBaseColorFactor([...rgb, 1]);
         pbr.setMetallicFactor(c.metallic ?? 0.6);
         pbr.setRoughnessFactor(c.roughness ?? 0.15);
       });
+  }
+
+  // Interior: interior_material = material names (or parts) to tint with interior_color (e.g. black seats)
+  _paintInterior() {
+    const c = this._config;
+    if (!c.interior_color || !c.interior_material || !this._mv.model) return;
+    const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    const rgb = (Array.isArray(c.interior_color) ? c.interior_color.map((v) => v / 255)
+      : [0, 2, 4].map((i) => parseInt(c.interior_color.replace('#', '').slice(i, i + 2), 16) / 255)).map(lin);
+    const keys = [].concat(c.interior_material).map((k) => String(k).toLowerCase()).filter(Boolean);
+    this._mv.model.materials.filter((m) => keys.some((k) => m.name.toLowerCase().includes(k)))
+      .forEach((m) => m.pbrMetallicRoughness.setBaseColorFactor([...rgb, 1]));
+  }
+
+  _paintMats() {
+    if (!this._mv.model) return [];
+    const keys = [].concat(this._config.paint_material || 'paint').map((k) => String(k).toLowerCase());
+    return this._mv.model.materials.filter((m) => keys.some((k) => m.name.toLowerCase().includes(k)));
+  }
+
+  // Charging: a hotspot with "charge: true" marks the charging port. While its entity is on/charging
+  // the port shows soft rings and the paint slowly brightens a little in its own color.
+  _charging() {
+    const h = this._config.hotspots.find((x) => x.charge);
+    const s = h && this._st(h.entity);
+    return !!s && ['on', 'charging', 'true'].includes(String(s.state).toLowerCase());
+  }
+
+  // Battery fill: a tiny shader patch on the paint (three.js, reached through model-viewer's internal scene)
+  // lights the body from the bottom up to the battery level, with a gently moving liquid edge.
+  // Unofficial hook: if anything is missing it returns null and the card falls back to the soft breathing.
+  _fillSetup() {
+    try {
+      const mv = this._mv;
+      const sym = Object.getOwnPropertySymbols(mv).find((s) => s.description === 'scene');
+      const scene = sym && mv[sym];
+      if (!scene || !scene.traverse) return null;
+      const keys = [].concat(this._config.paint_material || 'paint').map((k) => String(k).toLowerCase());
+      const meshes = [];
+      scene.traverse((o) => {
+        if (o.isMesh && o.material && keys.some((k) => String(o.material.name || '').toLowerCase().includes(k))) meshes.push(o);
+      });
+      if (!meshes.length) return null;
+      // vertical extent of the paint in world space (yaw rotation never changes y)
+      let y0 = Infinity; let y1 = -Infinity;
+      meshes.forEach((m) => {
+        m.updateWorldMatrix(true, false);
+        const p = m.geometry.attributes.position;
+        const v = { x: 0, y: 0, z: 0 };
+        const e = m.matrixWorld.elements;
+        for (let i = 0; i < p.count; i += 7) {
+          v.x = p.getX(i); v.y = p.getY(i); v.z = p.getZ(i);
+          const y = e[1] * v.x + e[5] * v.y + e[9] * v.z + e[13];
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+      });
+      const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      const hex = String(this._config.charge_color || '#7fd4ff').replace('#', '');
+      const col = [0, 2, 4].map((i) => lin(parseInt(hex.slice(i, i + 2), 16) / 255));
+      const u = { c3Level: { value: y0 }, c3Time: { value: 0 }, c3Color: { value: { x: col[0], y: col[1], z: col[2], isVector3: true } }, c3Span: { value: y1 - y0 } };
+      const mats = [...new Set(meshes.map((m) => m.material))];
+      mats.forEach((mat) => {
+        mat.userData.c3Prev = mat.onBeforeCompile;
+        mat.onBeforeCompile = (sh) => {
+          Object.assign(sh.uniforms, u);
+          sh.vertexShader = sh.vertexShader
+            .replace('void main() {', 'varying vec3 c3W;\nvoid main() {')
+            .replace('#include <project_vertex>', '#include <project_vertex>\nc3W = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+          sh.fragmentShader = sh.fragmentShader
+            .replace('void main() {', 'varying vec3 c3W;\nuniform float c3Level;\nuniform float c3Time;\nuniform float c3Span;\nuniform vec3 c3Color;\nvoid main() {')
+            .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+              float c3Wave = c3Span * 0.012 * sin(c3W.x * 9.0 + c3Time * 1.6) + c3Span * 0.008 * sin(c3W.z * 13.0 - c3Time * 1.1);
+              float c3Edge = c3Level + c3Wave;
+              float c3In = 1.0 - smoothstep(c3Edge - c3Span * 0.015, c3Edge, c3W.y);
+              float c3Rim = exp(-pow((c3W.y - c3Edge) / (c3Span * 0.012), 2.0));
+              totalEmissiveRadiance += c3Color * (c3In * 0.035 + c3Rim * 0.35);`);
+        };
+        mat.customProgramCacheKey = () => 'car3d-fill';
+        mat.needsUpdate = true;
+      });
+      const kick = () => { if (typeof scene.queueRender === 'function') scene.queueRender(); };
+      return {
+        set: (level, t) => { u.c3Level.value = y0 + (y1 - y0) * Math.min(Math.max(level, 0), 1); u.c3Time.value = t; kick(); },
+        off: () => {
+          mats.forEach((mat) => { mat.onBeforeCompile = mat.userData.c3Prev || (() => {}); delete mat.customProgramCacheKey; mat.needsUpdate = true; });
+          kick();
+        },
+      };
+    } catch (e) {
+      console.warn('car-3d-card: battery fill not available, using breathing', e);
+      return null;
+    }
+  }
+
+  _level() {
+    const h = this._config.hotspots.find((x) => x.charge);
+    const s = h && this._st(h.level);
+    const v = s && parseFloat(s.state);
+    return v == null || isNaN(v) ? null : v / 100;
+  }
+
+  _chargeLoop(on) {
+    if (on === this._chg) return;
+    this._chg = on;
+    cancelAnimationFrame(this._raf);
+    const mats = this._paintMats();
+    if (!on) {
+      mats.forEach((m) => m.setEmissiveFactor([0, 0, 0]));
+      if (this._fill) { this._fill.off(); this._fill = null; }
+      return;
+    }
+    const style = this._config.charge_style || 'fill';
+    if (style === 'none') return; // port rings and power only
+    if (style === 'fill' && this._level() != null) this._fill = this._fillSetup();
+    if (this._fill) {
+      const t0 = performance.now();
+      let last = 0;
+      let shown = 0; // the fill rises from empty to the level when charging starts
+      const step = (t) => {
+        if (!this._chg) return;
+        this._raf = requestAnimationFrame(step);
+        if (t - last < 40 || !this.isConnected) return;
+        last = t;
+        const target = this._level() ?? 0;
+        shown += (target - shown) * 0.05;
+        this._fill.set(shown, (t - t0) / 1000);
+      };
+      this._raf = requestAnimationFrame(step);
+      return;
+    }
+    // subtle "breathing": the paint glows a little in its OWN color (or charge_color), slow 6 s cycle
+    const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    const hex = this._config.charge_color || this._config.color || '#8fd3ff';
+    const base = Array.isArray(hex) ? hex.map((v) => lin(v / 255))
+      : [0, 2, 4].map((i) => lin(parseInt(String(hex).replace('#', '').slice(i, i + 2), 16) / 255));
+    const peak = Math.max(...base, 0.05);
+    const glow = base.map((v) => (v / peak) * 0.06); // normalized, so dark paints glow too, but softly
+    const t0 = performance.now();
+    let last = 0;
+    const step = (t) => {
+      if (!this._chg) return;
+      this._raf = requestAnimationFrame(step);
+      if (t - last < 66 || !this.isConnected) return; // ~15 fps is plenty
+      last = t;
+      const k = (1 - Math.cos((t - t0) / 6000 * 2 * Math.PI)) / 2; // 0..1, 6 s
+      mats.forEach((m) => m.setEmissiveFactor(glow.map((g) => g * k)));
+    };
+    this._raf = requestAnimationFrame(step);
+  }
+
+  disconnectedCallback() { this._chargeLoop(false); this._chg = undefined; }
+
+  // Clear alerts: when a hotspot turns red, the camera turns to face it and the point blinks.
+  _focus(h) {
+    if (this._inCab || !this._box || this._config.alert_focus === false) return;
+    const [x, , z] = h.pos || [0, 1, 0];
+    const theta = Math.round(Math.atan2(x, z) * 180 / Math.PI);
+    const mv = this._mv;
+    mv.autoRotate = false;
+    const ctr = mv.getBoundingBoxCenter();
+    this._fly({ theta, phi: 68, r: null, t: [ctr.x, ctr.y, ctr.z], fov: mv.getFieldOfView() });
+    clearTimeout(this._resume);
+    this._resume = setTimeout(() => { if (!this._inCab && this._config.auto_rotate !== false) mv.autoRotate = true; }, 15000);
   }
 
   // Cabin view: the camera flies inside (cabin_target, tight orbit) and only "cabin: true" points are shown.
@@ -246,27 +430,77 @@ class Car3dCard extends HTMLElement {
     btn.querySelector('ha-icon').setAttribute('icon', on ? 'mdi:exit-run' : 'mdi:car-seat');
     btn.querySelector('span').textContent = this._t(on ? 'exit' : 'cabin');
     const theta = c.cabin_theta ?? 180;
+    mv.autoRotate = false;
+    mv.maxFieldOfView = '110deg';
     if (on) {
-      mv.autoRotate = false;
-      mv.cameraOrbit = `${theta}deg 60deg auto`; // first swing behind the car, then dive in
-      setTimeout(() => {
-        if (!this._inCab) return;
-        mv.cameraTarget = this._toWorld(c.cabin_target || [0, 0.62, 0.3]);
-        mv.cameraOrbit = c.cabin_orbit || `${theta}deg 75deg 1.3m`;
-        mv.maxFieldOfView = '110deg';
-        mv.fieldOfView = c.cabin_fov || '90deg';
-      }, 700);
+      if (!this._outside) {
+        const o = mv.getCameraOrbit();
+        this._outside = { r: o.radius, fov: mv.getFieldOfView() };
+      }
+      const orb = this._parseOrbit(c.cabin_orbit || `${theta}deg 55deg 1.1m`);
+      const t = this._toWorld(c.cabin_target || [0, 0.48, 0.15]).split(' ').map(parseFloat);
+      this._fly({ theta: orb[0], phi: orb[1], r: orb[2], t, fov: parseFloat(c.cabin_fov || '90'), dip: 28 });
     } else {
-      mv.cameraTarget = 'auto auto auto';
-      mv.fieldOfView = 'auto';
-      mv.maxFieldOfView = 'auto';
-      mv.cameraOrbit = c.camera_orbit || '35deg 70deg auto';
-      if (c.auto_rotate !== false) mv.autoRotate = true;
+      const ctr = this._mv.getBoundingBoxCenter();
+      const out = this._parseOrbit(c.camera_orbit || '35deg 70deg auto');
+      const back = this._outside || { r: 8, fov: 30 };
+      const cur = mv.getCameraOrbit().theta * 180 / Math.PI;
+      // 1) back straight out through the rear window, 2) then swing round to the usual view
+      this._fly({ theta: cur, phi: 78, r: back.r, t: [ctr.x, ctr.y, ctr.z], fov: back.fov, ms: 1100 }, () => this._fly({ theta: out[0], phi: out[1], r: back.r, t: [ctr.x, ctr.y, ctr.z], fov: back.fov, ms: 900 }, () => {
+        if (this._inCab) return;
+        mv.cameraTarget = 'auto auto auto';
+        mv.cameraOrbit = c.camera_orbit || '35deg 70deg auto';
+        mv.fieldOfView = 'auto';
+        mv.maxFieldOfView = 'auto';
+        this._outside = null;
+        if (c.auto_rotate !== false) mv.autoRotate = true;
+      }));
     }
+  }
+
+  // "35deg 70deg 1.2m" -> [theta deg, phi deg, radius m | null]
+  _parseOrbit(s) {
+    return String(s).trim().split(/\s+/).map((v) => (v === 'auto' ? null : parseFloat(v)));
+  }
+
+  // Smooth flight of the whole camera (orbit, target, field of view) AND of the model's turntable spin
+  // (auto-rotate turns the model, not the camera: it must go back to 0 or the cabin view is skewed).
+  _fly(to, done) {
+    const mv = this._mv;
+    cancelAnimationFrame(this._flyRaf);
+    const o = mv.getCameraOrbit();
+    const tg = mv.getCameraTarget();
+    const from = { theta: o.theta * 180 / Math.PI, phi: o.phi * 180 / Math.PI, r: o.radius,
+      t: [tg.x, tg.y, tg.z], fov: mv.getFieldOfView(), spin: (mv.turntableRotation || 0) * 180 / Math.PI };
+    const goal = { ...to, r: to.r ?? from.r, spin: 0 };
+    const wrap = (d) => ((d + 540) % 360) - 180; // shortest way round
+    const dTheta = wrap(goal.theta - from.theta);
+    const dSpin = wrap(goal.spin - from.spin);
+    const decay = mv.interpolationDecay;
+    mv.interpolationDecay = 1; // we animate ourselves
+    const T = to.ms || 1600;
+    const t0 = performance.now();
+    const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
+    const step = (now) => {
+      const k = ease(Math.min((now - t0) / T, 1));
+      const L = (a, b) => a + (b - a) * k;
+      if (typeof mv.resetTurntableRotation === 'function') mv.resetTurntableRotation((from.spin + dSpin * k) * Math.PI / 180);
+      mv.cameraTarget = `${L(from.t[0], goal.t[0])}m ${L(from.t[1], goal.t[1])}m ${L(from.t[2], goal.t[2])}m`;
+      const dip = (to.dip || 0) * Math.sin(Math.PI * k); // lower path mid-flight: enter through the rear window, not the roof
+      mv.cameraOrbit = `${from.theta + dTheta * k}deg ${L(from.phi, goal.phi) + dip}deg ${L(from.r, goal.r)}m`;
+      mv.fieldOfView = `${L(from.fov, goal.fov)}deg`;
+      if (k < 1) { this._flyRaf = requestAnimationFrame(step); return; }
+      mv.interpolationDecay = decay;
+      if (done) done();
+    };
+    this._flyRaf = requestAnimationFrame(step);
   }
 
   _placeHotspots() {
     this._box = { c: this._mv.getBoundingBoxCenter(), d: this._mv.getDimensions() };
+    // alerts already present at load: blink, and turn to the first one
+    this._alerted = new Set();
+    this._update();
     this._config.hotspots.forEach((h, i) => {
       this._mv.updateHotspot({ name: `hotspot-${i}`, position: this._toWorld(h.pos || [0, 1, 0]) });
     });
@@ -285,16 +519,34 @@ class Car3dCard extends HTMLElement {
       if (!b) return;
       const s = this._st(h.entity);
       let txt = this._fmt(h.entity);
-      if (h.cabin) {
+      if (h.charge) {
+        const on = this._charging();
+        b.classList.toggle('chg', on);
+        const p = this._st(h.power);
+        if (on && p && !OFF.includes(p.state)) {
+          const u = (p.attributes.unit_of_measurement || '').toLowerCase();
+          const kw = Math.abs(parseFloat(p.state)) / (u === 'w' ? 1000 : 1);
+          if (!isNaN(kw)) txt = `${kw.toFixed(1)} kW`;
+        }
+      } else if (h.cabin) {
         b.classList.toggle('on', !!s && !OFF.includes(s.state));
         if (s && s.entity_id.startsWith('climate.') && s.attributes.temperature != null) txt += ` · ${s.attributes.temperature}°`;
       } else {
-        b.classList.toggle('bad', !!(s && h.alert !== false && !s.entity_id.startsWith('sensor.')
-          && (h.alert_on || ALERT_STATES).includes(s.state)));
+        const bad = !!(s && h.alert !== false && !s.entity_id.startsWith('sensor.')
+          && (h.alert_on || ALERT_STATES).includes(s.state));
+        b.classList.toggle('bad', bad);
+        if (bad && this._alerted && !this._alerted.has(i)) this._focus(h); // only on a new alert
+        if (this._alerted) this._alerted[bad ? 'add' : 'delete'](i);
       }
       b.querySelector('span').textContent = h.label ? `${h.label} ${txt}` : txt;
     });
     this.querySelectorAll('.st').forEach((d) => { d.querySelector('.v').textContent = this._fmt(d.dataset.entity); });
+    if (this._box) this._chargeLoop(this._charging());
+    // light / dark following the HA theme (theme: auto|light|dark)
+    const mode = c.theme || 'auto';
+    const dark = mode === 'auto' ? (this._hass.themes?.darkMode ?? true) : mode === 'dark';
+    this.querySelector('.wrap').classList.toggle('light', !dark);
+    this._mv.exposure = (c.exposure || 1) * (dark ? 1 : 1.15);
 
     const lb = this.querySelector('.lockbtn');
     if (lb) {
@@ -410,23 +662,32 @@ class Car3dCardEditor extends HTMLElement {
       { name: 'lock', label: t('e_lock'), selector: { entity: {} } },
       { name: 'height', label: t('e_height'), selector: { number: { min: 200, max: 900, step: 10, mode: 'box' } } },
       { name: 'auto_rotate', label: t('e_rotate'), selector: { boolean: {} } },
+      { name: 'alert_focus', label: t('e_focus'), selector: { boolean: {} } },
+      { name: 'charge_style', label: t('e_cstyle'), selector: { select: { mode: 'dropdown', options: [
+        { value: 'fill', label: t('e_cfill') }, { value: 'breathe', label: t('e_cbreathe') }, { value: 'none', label: t('e_cnone') }] } } },
+      { name: 'theme', label: t('e_theme'), selector: { select: { mode: 'dropdown', options: [
+        { value: 'auto', label: t('e_auto') }, { value: 'light', label: t('e_light') }, { value: 'dark', label: t('e_dark') }] } } },
     ], (v) => this._set(v)));
 
     this.querySelectorAll('.sw button').forEach((b) => b.addEventListener('click', () => this._set({ color: b.dataset.c })));
     const col = Array.isArray(c.color) ? c.color : c.color ? hex2rgb(c.color) : undefined;
     this.querySelector('.paint').appendChild(this._form(
-      { color: col, paint_material: [].concat(c.paint_material || '').join(', '), metallic: c.metallic ?? 0.6, roughness: c.roughness ?? 0.15 },
+      { color: col, interior_color: Array.isArray(c.interior_color) ? c.interior_color : c.interior_color ? hex2rgb(c.interior_color) : undefined, interior_material: [].concat(c.interior_material || '').join(', '), paint_material: [].concat(c.paint_material || '').join(', '), metallic: c.metallic ?? 0.6, roughness: c.roughness ?? 0.15 },
       [
         { name: 'color', label: t('e_custom'), selector: { color_rgb: {} } },
         { name: 'paint_material', label: t('e_material'), selector: { text: {} } },
         { name: 'metallic', label: t('e_metal'), selector: { number: { min: 0, max: 1, step: 0.05, mode: 'slider' } } },
         { name: 'roughness', label: t('e_rough'), selector: { number: { min: 0, max: 1, step: 0.05, mode: 'slider' } } },
+        { name: 'interior_color', label: t('e_icolor'), selector: { color_rgb: {} } },
+        { name: 'interior_material', label: t('e_imat'), selector: { text: {} } },
       ],
       (v) => this._set({
         color: v.color ? rgb2hex(v.color) : c.color,
         metallic: v.metallic,
         roughness: v.roughness,
         paint_material: (v.paint_material || '').split(',').map((x) => x.trim()).filter(Boolean),
+        interior_color: v.interior_color ? rgb2hex(v.interior_color) : c.interior_color,
+        interior_material: (v.interior_material || '').split(',').map((x) => x.trim()).filter(Boolean),
       })));
 
     const box = this.querySelector('.hss');
@@ -438,6 +699,9 @@ class Car3dCardEditor extends HTMLElement {
         { name: 'icon', label: t('e_icon'), selector: { icon: {} } },
         { name: 'label', label: t('e_label'), selector: { text: {} } },
         { name: 'cabin', label: t('e_cabin'), selector: { boolean: {} } },
+        { name: 'charge', label: t('e_charge'), selector: { boolean: {} } },
+        ...(h.charge ? [{ name: 'power', label: t('e_power'), selector: { entity: { domain: 'sensor' } } },
+          { name: 'level', label: t('e_level'), selector: { entity: { domain: 'sensor' } } }] : []),
       ], (v) => { const hs = [...c.hotspots]; hs[i] = { ...h, ...v }; this._set({ hotspots: hs }); }));
       const row = document.createElement('div');
       row.className = 'row';

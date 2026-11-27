@@ -26,7 +26,11 @@ integration**: you bring a `.glb` model, it pins **any Home Assistant entity** o
 - 🎨 **Body recoloring** with metallic and gloss sliders, so a free model can wear your car's exact paint.
 - 🪑 **Cabin view**: one button flies the camera inside and shows only the cabin hotspots
   (climate, seat heating/ventilation, heated wheel, inside temperature).
-- 🔴 **Alerts at a glance**: an open door, an open window or an unlocked car turns its hotspot red.
+- 🔴 **Clear alerts**: an open door, an open window or an unlocked car turns its hotspot red and blinking,
+  and the camera turns to face it.
+- ⚡ **Charging animation**: the body fills with light up to the battery level, like a battery,
+  with a gently moving edge; the charging port shows soft rings and the power.
+- 🌗 **Light and dark scene**, following your Home Assistant theme.
 - 🔒 **Lock button** with confirmation (for `lock.*` entities), or a simple status pill for a binary sensor.
 - 📊 **Stats row** under the car (odometer, range, consumption, anything).
 - 🛡️ **Safe by design**: hotspots open Home Assistant's own more-info dialog. The card never sends a command
@@ -118,6 +122,7 @@ stats:
 | `height` | `380` | Height of the 3D area in px |
 | `color` | | Body color, `"#rrggbb"` or `[r, g, b]` |
 | `paint_material` | `paint` | Material name(s) to recolor (substring match, case-insensitive) |
+| `interior_color` / `interior_material` | | Tint the cabin (e.g. black seats): color and material name(s) |
 | `metallic` / `roughness` | `0.6` / `0.15` | Paint finish, 0–1 |
 | `lock` | | `lock.*` → lock/unlock button with confirmation. `binary_sensor.*` → status only |
 | `hotspots` | `[]` | Points on the car, see below |
@@ -126,13 +131,19 @@ stats:
 | `auto_rotate` | `true` | Slow rotation when idle |
 | `camera_orbit` | `35deg 70deg auto` | Starting camera, [model-viewer syntax](https://modelviewer.dev/docs/#entrydocs-stagingandcameras-attributes-cameraOrbit) |
 | `exposure` | `1` | Scene brightness |
-| `cabin_target` | `[0, 0.62, 0.3]` | Normalized point the cabin camera looks at |
-| `cabin_orbit` | `180deg 75deg 1.3m` | Cabin camera orbit around the target (`180deg` = from behind) |
+| `cabin_target` | `[0, 0.48, 0.15]` | Normalized point the cabin camera looks at |
+| `cabin_orbit` | `180deg 55deg 1.1m` | Cabin camera orbit around the target (`180deg` = from behind) |
 | `cabin_fov` | `90deg` | Cabin field of view |
+| `theme` | `auto` | Scene background: `auto` (follow HA), `light`, `dark` |
+| `alert_focus` | `true` | Turn the camera towards a new alert |
+| `charge_style` | `fill` | Charging animation: `fill` (body fills up to the battery level), `breathe`, `none` |
+| `charge_color` | `#7fd4ff` | Color of the charging glow |
 | `debug` | `false` | Double-click the model to read a position |
 
 **Hotspot options**: `entity`, `icon`, `label`, `pos: [x, y, z]`, `cabin: true` (cabin view only),
-`alert: false` (never red), `alert_on: [states]` (custom red states).
+`alert: false` (never red), `alert_on: [states]` (custom red states),
+`charge: true` + `power: sensor.x` + `level: sensor.battery_percent` (charging port: while the entity is
+`on`/`charging` the port shows rings and the body fills with light up to the battery level).
 
 **Positions** are normalized to the model's bounding box: `x` −1…1 side to side, `y` 0…1 bottom to top,
 `z` −1…1 rear to front. The editor's 📍 Place fills them for you.

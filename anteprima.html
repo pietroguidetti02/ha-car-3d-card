@@ -37,11 +37,11 @@
   const q = new URLSearchParams(location.search);
   const S = (state, unit, extra = {}) => ({ state: String(state), attributes: { unit_of_measurement: unit, ...extra } });
   const states = {
-    'sensor.ev_battery': S(78, '%'), 'sensor.ev_range': S(312, 'km'), 'sensor.ev_fuel': S(64, '%'),
+    'sensor.ev_battery': S(Number(q.get('soc') || 61), '%'), 'sensor.ev_range': S(312, 'km'), 'sensor.ev_fuel': S(64, '%'),
     'binary_sensor.ev_doors': S('off'), 'binary_sensor.ev_windows': S('on'), 'sensor.ev_cabin_temp': S(21, '°C'),
     'sensor.ev_tire_fl': S(2.6, 'bar'), 'sensor.ev_tire_fr': S(2.6, 'bar'), 'sensor.ev_tire_rl': S(2.5, 'bar'), 'sensor.ev_tire_rr': S(2.6, 'bar'),
     'sensor.ev_odometer': S('12 480', 'km'), 'sensor.ev_consumption': S(14.2, 'kWh/100km'), 'sensor.ev_outside': S(9, '°C'),
-    'lock.ev_lock': S('locked'),
+    'lock.ev_lock': S('locked'), 'binary_sensor.ev_charging': S(q.get('chg') === '0' ? 'off' : 'on'), 'sensor.ev_power': S(7400, 'W'),
     'climate.ev_climate': S('heat', undefined, { temperature: 21 }),
     'switch.ev_wheel_heat': S('on'), 'select.ev_seat_heat_driver': S('2'), 'select.ev_seat_heat_pass': S('off'),
     'select.ev_seat_vent_driver': S('off'), 'select.ev_seat_vent_pass': S('off'),
@@ -50,7 +50,7 @@
   const hass = {
     states, language: 'en', locale: { language: q.get('lang') || 'en' },
     formatEntityState: (s) => s.attributes.unit_of_measurement ? `${s.state} ${s.attributes.unit_of_measurement}` : s.state,
-    callService: () => {},
+    callService: () => {}, themes: { darkMode: q.get('theme') !== 'light' },
   };
   const cfg = {
     type: 'custom:car-3d-card', name: q.get('name') ?? 'My EV', model: q.get('model') || 'models/atto2.glb',
@@ -64,7 +64,8 @@
       { entity: 'sensor.ev_tire_fr', icon: 'mdi:tire', pos: [-0.9, 0.15, 0.65] },
       { entity: 'sensor.ev_tire_rl', icon: 'mdi:tire', pos: [0.9, 0.15, -0.65] },
       { entity: 'sensor.ev_tire_rr', icon: 'mdi:tire', pos: [-0.9, 0.15, -0.65] },
-      { entity: 'climate.ev_climate', icon: 'mdi:air-conditioner', label: 'Climate', cabin: true, pos: [0, 0.57, 0.33] },
+      { entity: 'binary_sensor.ev_charging', icon: 'mdi:ev-plug-type2', charge: true, power: 'sensor.ev_power', level: 'sensor.ev_battery', pos: [0.95, 0.62, -0.72] },
+      { entity: 'climate.ev_climate', icon: 'mdi:air-conditioner', label: 'Climate', cabin: true, pos: [0.15, 0.6, 0.36] },
       { entity: 'switch.ev_wheel_heat', icon: 'mdi:steering', label: 'Wheel', cabin: true, pos: [-0.35, 0.6, 0.22] },
       { entity: 'select.ev_seat_heat_driver', icon: 'mdi:car-seat-heater', label: 'Driver', cabin: true, pos: [-0.38, 0.47, -0.08] },
       { entity: 'select.ev_seat_heat_pass', icon: 'mdi:car-seat-heater', label: 'Passenger', cabin: true, pos: [0.38, 0.47, -0.08] },
@@ -73,7 +74,9 @@
     
     stats: ['sensor.ev_odometer', { entity: 'sensor.ev_consumption', name: 'Consumption' }, { entity: 'sensor.ev_outside', name: 'Outside' }],
   };
-  if (q.get('nohs')) cfg.hotspots = [];
+  if (q.get('nohs')) cfg.hotspots = cfg.hotspots.filter((h) => h.charge);
+  if (q.get('style')) cfg.charge_style = q.get('style');
+  if (q.get('int')) { cfg.interior_color = '#' + q.get('int'); cfg.interior_material = (q.get('imat') || '').split(','); }
   const card = document.createElement('car-3d-card');
   card.setConfig(cfg);
   card.hass = hass;

@@ -4,4 +4,7 @@ models/
 *.gltf
 __pycache__/
 *.pyc
-docs/_prova*
+docs/_*
+# local-only helpers (they point at the private Home Assistant instance)
+tools/cattura_ha.py
+tools/cattura_cabina_ha.py

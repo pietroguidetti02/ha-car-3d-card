@@ -11,12 +11,12 @@ sys.path.insert(0, str(Path(__file__).parent))
 from screenshots import OUT, serve, url  # noqa: E402
 
 PROVE = [
-    ([-0.3, 0.62, 0.3], "180deg 76deg 1.1m"),
-    ([-0.3, 0.62, 0.3], "180deg 80deg 0.6m"),
     ([-0.3, 0.6, 0.4], "180deg 80deg 0.9m"),
     ([0, 0.6, 0.4], "180deg 80deg 1.0m"),
-    ([-0.15, 0.62, 0.35], "185deg 78deg 0.8m"),
-    ([0, 0.62, 0.3], "180deg 75deg 1.3m"),
+    ([0, 0.5, 0.2], "180deg 62deg 1.0m"),
+    ([0, 0.48, 0.15], "180deg 55deg 1.1m"),
+    ([0, 0.52, 0.25], "180deg 68deg 0.85m"),
+    ([-0.1, 0.5, 0.2], "195deg 60deg 1.0m"),
 ]
 
 
@@ -26,7 +26,7 @@ def main():
     with sync_playwright() as pw:
         b = pw.chromium.launch(channel="msedge")
         p = b.new_page(viewport={"width": 420, "height": 400})
-        p.goto(url())
+        p.goto(url(chg=0))
         p.wait_for_function("window.__ready === true", timeout=60000)
         for tgt, orb in PROVE:
             p.evaluate(f"""() => {{ const c=document.querySelector('car-3d-card'); c._config.cabin_target={json.dumps(tgt)};

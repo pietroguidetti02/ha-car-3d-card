@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 - 2026-11-27
+- **Fix: body colors are now accurate.** Colors were passed to the renderer as linear values and looked much
+  lighter than picked. If you tuned a color by eye on 1.0.0, pick it again.
+- **Charging animation**: a hotspot with `charge: true` marks the charging port; while its entity is on it shows soft rings
+  and the power (`power:` sensor, W or kW), and the body fills with light up to the battery level (`level:` sensor),
+  like a battery. `charge_style: fill | breathe | none`, `charge_color`. All selectable in the visual editor.
+- **Interior color**: `interior_color` + `interior_material` tint the cabin (e.g. black seats), also from the editor.
+- **New cabin view**: from above, just behind the front seats (dashboard, wheel and both seats in one shot).
+- **Clear alerts**: red hotspots blink, and the camera turns towards a new alert (`alert_focus: false` to disable).
+- **Light / dark scene** following the Home Assistant theme (`theme: auto | light | dark`).
+
 ## 1.0.0 - 2026-11-27
 - First public release.
 - Any `.glb`/`.gltf` model, hotspots placed by tapping the car, normalized positions.
