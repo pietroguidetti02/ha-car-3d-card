@@ -56,6 +56,11 @@ its own license. Some good sources:
 - Any `.fbx` / `.obj` can be converted to `.glb` with [Blender](https://www.blender.org/)
   (File → Export → glTF 2.0).
 
+> [!IMPORTANT]
+> **Disclaimer.** This project only displays 3D files that you provide. You are responsible for making sure
+> you have the right to use them (license, trademarks, terms of the site you got them from). The author
+> takes no responsibility for models or any other content obtained illegally or in breach of its license.
+
 Put the file in `config/www/car3d/`, for example `config/www/car3d/my-car.glb`, and use
 `/local/car3d/my-car.glb` as the model. Keep it under ~5 MB so it loads fast on phones;
 [gltf.report](https://gltf.report/) can compress it.
@@ -147,6 +152,17 @@ Models go in `models/`, which is git-ignored.
 
 ## License
 MIT. `<model-viewer>` is Apache-2.0 (loaded from jsDelivr). 3D models are not included.
+
+## Support
+
+If this project is useful to you, you can buy me a **tea** 🍵 (I don't drink coffee!):
+**[paypal.me/PeteGuidetti](https://www.paypal.me/PeteGuidetti)**
+
+<details>
+<summary>📱 PayPal QR code</summary>
+<br>
+<img src="docs/paypal-qr.jpg" width="160" alt="PayPal QR code for paypal.me/PeteGuidetti">
+</details>
 
 ---
 
