@@ -53,6 +53,6 @@ car-3d-card/
 - Autore dei commit: pietroguidetti02 con indirizzo noreply di GitHub (config locale), mai l'email personale.
 
 ## Stato
-- [x] 1.0.0 preparata (27/11/2026): repo, README, GIF, validazione.
+- [x] Pubblicata (27/11/2026): https://github.com/pietroguidetti02/ha-car-3d-card, release v1.0.0, Validate verde (HACS + sintassi), 11 topic.
 - [ ] Elenco ufficiale HACS (PR su hacs/default) dopo la prima release.
 - [ ] Idee: comandi protetti da codice per clima/sedili (serve PIN BYD, vedi diario HA), animazione porte aperte.
