@@ -1,0 +1,99 @@
+<!doctype html>
+<!-- Preview without Home Assistant (fake hass). Serve the repo folder over http:
+     python -m http.server 8765   ->  http://localhost:8765/anteprima.html?model=models/atto2.glb
+     Options: &color=%23032541 &paint=phong1SG1 &cabin=1 (start inside) &demo=1 (scripted tour for the GIFs) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Car 3D Card preview</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css">
+<style>
+  :root{--secondary-background-color:#1c2430;--primary-text-color:#e8f1ff;--card-background-color:#111821}
+  html,body{margin:0;background:#0d1117;color:#e8f1ff;font-family:Roboto,Segoe UI,Arial,sans-serif}
+  ha-card{display:block;background:#111821;border-radius:14px;overflow:hidden}
+  #box{padding:10px}
+  .mdi:before{font-size:inherit}
+</style>
+</head>
+<body>
+<div id="box"></div>
+<script>
+  // minimal stand-ins for Home Assistant elements
+  customElements.define('ha-icon', class extends HTMLElement {
+    static get observedAttributes() { return ['icon']; }
+    attributeChangedCallback() { this._r(); }
+    connectedCallback() { this._r(); }
+    _r() {
+      const n = (this.getAttribute('icon') || '').replace('mdi:', '');
+      const s = getComputedStyle(this).getPropertyValue('--mdc-icon-size') || '16px';
+      this.innerHTML = `<i class="mdi mdi-${n}" style="font-size:${s};line-height:1"></i>`;
+    }
+  });
+  window.confirm = () => false;
+</script>
+<script type="module">
+  await import('./dist/car-3d-card.js');
+  const q = new URLSearchParams(location.search);
+  const S = (state, unit, extra = {}) => ({ state: String(state), attributes: { unit_of_measurement: unit, ...extra } });
+  const states = {
+    'sensor.ev_battery': S(78, '%'), 'sensor.ev_range': S(312, 'km'), 'sensor.ev_fuel': S(64, '%'),
+    'binary_sensor.ev_doors': S('off'), 'binary_sensor.ev_windows': S('on'), 'sensor.ev_cabin_temp': S(21, '°C'),
+    'sensor.ev_tire_fl': S(2.6, 'bar'), 'sensor.ev_tire_fr': S(2.6, 'bar'), 'sensor.ev_tire_rl': S(2.5, 'bar'), 'sensor.ev_tire_rr': S(2.6, 'bar'),
+    'sensor.ev_odometer': S('12 480', 'km'), 'sensor.ev_consumption': S(14.2, 'kWh/100km'), 'sensor.ev_outside': S(9, '°C'),
+    'lock.ev_lock': S('locked'),
+    'climate.ev_climate': S('heat', undefined, { temperature: 21 }),
+    'switch.ev_wheel_heat': S('on'), 'select.ev_seat_heat_driver': S('2'), 'select.ev_seat_heat_pass': S('off'),
+    'select.ev_seat_vent_driver': S('off'), 'select.ev_seat_vent_pass': S('off'),
+  };
+  for (const [k, v] of Object.entries(states)) { v.entity_id = k; v.attributes.friendly_name ||= k.split('.')[1].replace(/_/g, ' '); }
+  const hass = {
+    states, language: 'en', locale: { language: q.get('lang') || 'en' },
+    formatEntityState: (s) => s.attributes.unit_of_measurement ? `${s.state} ${s.attributes.unit_of_measurement}` : s.state,
+    callService: () => {},
+  };
+  const cfg = {
+    type: 'custom:car-3d-card', name: q.get('name') ?? 'My EV', model: q.get('model') || 'models/atto2.glb',
+    height: Number(q.get('h') || 380), color: q.get('color') || '#1b2742',
+    paint_material: [q.get('paint') || 'phong1SG1'], metallic: 0.3, roughness: 0.3, lock: 'lock.ev_lock',
+    hotspots: [
+      { entity: 'sensor.ev_battery', icon: 'mdi:battery-charging', pos: [0.9, 0.6, -0.6] },
+      { entity: 'sensor.ev_range', icon: 'mdi:map-marker-distance', pos: [-0.9, 0.6, -0.6] },
+      { entity: 'binary_sensor.ev_windows', icon: 'mdi:car-door-lock', label: 'Windows', pos: [-0.9, 0.85, 0.1] },
+      { entity: 'sensor.ev_tire_fl', icon: 'mdi:tire', pos: [0.9, 0.15, 0.65] },
+      { entity: 'sensor.ev_tire_fr', icon: 'mdi:tire', pos: [-0.9, 0.15, 0.65] },
+      { entity: 'sensor.ev_tire_rl', icon: 'mdi:tire', pos: [0.9, 0.15, -0.65] },
+      { entity: 'sensor.ev_tire_rr', icon: 'mdi:tire', pos: [-0.9, 0.15, -0.65] },
+      { entity: 'climate.ev_climate', icon: 'mdi:air-conditioner', label: 'Climate', cabin: true, pos: [0, 0.57, 0.33] },
+      { entity: 'switch.ev_wheel_heat', icon: 'mdi:steering', label: 'Wheel', cabin: true, pos: [-0.35, 0.6, 0.22] },
+      { entity: 'select.ev_seat_heat_driver', icon: 'mdi:car-seat-heater', label: 'Driver', cabin: true, pos: [-0.38, 0.47, -0.08] },
+      { entity: 'select.ev_seat_heat_pass', icon: 'mdi:car-seat-heater', label: 'Passenger', cabin: true, pos: [0.38, 0.47, -0.08] },
+      { entity: 'sensor.ev_cabin_temp', icon: 'mdi:thermometer', label: 'Inside', cabin: true, pos: [0, 0.85, 0.05] },
+    ],
+    
+    stats: ['sensor.ev_odometer', { entity: 'sensor.ev_consumption', name: 'Consumption' }, { entity: 'sensor.ev_outside', name: 'Outside' }],
+  };
+  if (q.get('nohs')) cfg.hotspots = [];
+  const card = document.createElement('car-3d-card');
+  card.setConfig(cfg);
+  card.hass = hass;
+  document.getElementById('box').appendChild(card);
+  const mv = card.querySelector('model-viewer');
+  mv.addEventListener('load', async () => {
+    window.__ready = true;
+    if (q.get('cabin')) card._cabin(true);
+    if (!q.get('demo')) return;
+    // scripted tour for the README GIF
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    mv.autoRotate = true; mv.rotationPerSecond = '40deg';
+    await wait(2600);
+    for (const c of ['#8e1b1e', '#f1f1ee', '#032541']) { card._config.color = c; card._paint(); await wait(900); }
+    card._cabin(true); await wait(3200);
+    states['switch.ev_wheel_heat'] = { ...states['switch.ev_wheel_heat'], state: 'off' }; card.hass = { ...hass };
+    await wait(900);
+    card._cabin(false); await wait(2000);
+    window.__done = true;
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+name: 🐞 Bug
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you expected and what you saw instead. Screenshots help a lot.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Car 3D Card version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: ha
+    attributes:
+      label: Home Assistant version
+      placeholder: "2026.11.0"
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - Browser (desktop)
+        - Companion app (phone/tablet)
+        - Wall tablet / kiosk
+  - type: input
+    id: model
+    attributes:
+      label: 3D model
+      description: Where it comes from (link) and its size in MB.
+  - type: textarea
+    id: config
+    attributes:
+      label: Card YAML
+      render: yaml
+  - type: textarea
+    id: log
+    attributes:
+      label: Browser console
+      description: Lines mentioning car-3d-card or model-viewer, if any.
+      render: text

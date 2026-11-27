@@ -1,0 +1,11 @@
+name: 💡 Idea
+description: Suggest a feature or an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What would you like the card to do? A sketch or a screenshot of your car helps.
+    validations:
+      required: true

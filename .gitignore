@@ -1,0 +1,7 @@
+# 3D models: never published (licenses / trademarks)
+models/
+*.glb
+*.gltf
+__pycache__/
+*.pyc
+docs/_prova*
