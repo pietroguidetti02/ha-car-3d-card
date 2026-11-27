@@ -54,5 +54,5 @@ car-3d-card/
 
 ## Stato
 - [x] Pubblicata (27/11/2026): https://github.com/pietroguidetti02/ha-car-3d-card, release v1.0.0, Validate verde (HACS + sintassi), 11 topic.
-- [ ] Elenco ufficiale HACS (PR su hacs/default) dopo la prima release.
+- [ ] Elenco ufficiale HACS: PR https://github.com/hacs/default/pull/15074 (27/11/2026, controlli verdi), in attesa di revisione umana. Non toccare il ramo `pietroguidetti02-add-car-3d-card` del fork `pietroguidetti02/default` finche' e' aperta.
 - [ ] Idee: comandi protetti da codice per clima/sedili (serve PIN BYD, vedi diario HA), animazione porte aperte.
