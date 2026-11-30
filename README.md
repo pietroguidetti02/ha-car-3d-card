@@ -26,6 +26,9 @@ integration**: you bring a `.glb` model, it pins **any Home Assistant entity** o
 - 🎨 **Body recoloring** with metallic and gloss sliders, so a free model can wear your car's exact paint.
 - 🪑 **Cabin view**: one button flies the camera inside and shows only the cabin hotspots
   (climate, seat heating/ventilation, heated wheel, inside temperature).
+- 🛰️ **Top view**: a button lifts the camera above the roof to see every door and window at once.
+  Cabin and top view buttons can each be turned off.
+- 🟠 **Low level warning**: a battery or fuel point turns orange below the threshold you set (`low: 20`).
 - 🔴 **Clear alerts**: an open door, an open window or an unlocked car turns its hotspot red and blinking,
   and the camera turns to face it.
 - ⚡ **Charging animation**: the body fills with light up to the battery level, like a battery,
@@ -136,12 +139,13 @@ stats:
 | `cabin_fov` | `90deg` | Cabin field of view |
 | `theme` | `auto` | Scene background: `auto` (follow HA), `light`, `dark` |
 | `alert_focus` | `true` | Turn the camera towards a new alert |
+| `cabin_button` / `top_button` | `true` | Show the Cabin / Top view buttons |
 | `charge_style` | `fill` | Charging animation: `fill` (body fills up to the battery level), `breathe`, `none` |
 | `charge_color` | `#7fd4ff` | Color of the charging glow |
 | `debug` | `false` | Double-click the model to read a position |
 
 **Hotspot options**: `entity`, `icon`, `label`, `pos: [x, y, z]`, `cabin: true` (cabin view only),
-`alert: false` (never red), `alert_on: [states]` (custom red states),
+`alert: false` (never red), `low: 20` (orange below 20, for a charging port it checks `level`), `alert_on: [states]` (custom red states),
 `charge: true` + `power: sensor.x` + `level: sensor.battery_percent` (charging port: while the entity is
 `on`/`charging` the port shows rings and the body fills with light up to the battery level).
 

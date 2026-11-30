@@ -1115,14 +1115,14 @@ var Dx=function(t,e,i,n){for(var r,s=arguments.length,a=s<3?e:null===n?n=Object.
  * cabin_target: [0, 0.48, 0.15]   cabin_orbit: "180deg 55deg 1.1m"   cabin_fov: "90deg"
  * stats: [sensor.my_car_odometer, { entity: sensor.my_car_range, name: Range }]
  */
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
 console.info(`%c CAR-3D-CARD %c ${VERSION} `, 'color:#fff;background:#3aa0ff;font-weight:700', 'color:#3aa0ff;background:#0b0f16');
 
 const STRINGS = {
   en: {
-    cabin: 'Cabin', exit: 'Exit', locked: 'Locked', unlocked: 'Unlocked',
+    cabin: 'Cabin', top: 'Top', exit: 'Exit', locked: 'Locked', unlocked: 'Unlocked',
     ask_unlock: 'Unlock the car?', ask_lock: 'Lock the car?',
     no_model: 'Model not loaded: a .glb/.gltf file is required (convert OBJ/STL/FBX first)',
     place: 'Tap the car where to put', new_point: 'new point', dbl: 'double-click the model to read a position',
@@ -1134,11 +1134,11 @@ const STRINGS = {
     e_place: '📍 Place', e_placing: 'Tap the car in the preview…', e_unplaced: 'not placed',
     e_add: '+ Add point', e_stats: 'Stats under the car', e_entities: 'Entities',
     e_charge: 'Charging port (glows while this entity is on/charging)', e_power: 'Charging power sensor (W or kW)', e_level: 'Battery level sensor (%): the body fills up to it',
-    e_focus: 'Turn towards new alerts', e_icolor: 'Interior color', e_imat: 'Interior materials to tint (names or parts, comma separated)', e_cstyle: 'Charging animation (needs a charging-port point)', e_cfill: 'Battery filling up', e_cbreathe: 'Soft breathing', e_cnone: 'None (port rings only)', e_theme: 'Scene theme', e_auto: 'Follow Home Assistant', e_light: 'Light', e_dark: 'Dark',
+    e_focus: 'Turn towards new alerts', e_icolor: 'Interior color', e_imat: 'Interior materials to tint (names or parts, comma separated)', e_cstyle: 'Charging animation (needs a charging-port point)', e_cfill: 'Battery filling up', e_cbreathe: 'Soft breathing', e_cnone: 'None (port rings only)', e_theme: 'Scene theme', e_cabbtn: 'Cabin button', e_topbtn: 'Top view button', e_low: 'Low level warning below (%), orange point', e_auto: 'Follow Home Assistant', e_light: 'Light', e_dark: 'Dark',
     white: 'White', black: 'Black', grey: 'Grey', navy: 'Navy', blue: 'Blue', green: 'Green', red: 'Red',
   },
   it: {
-    cabin: 'Abitacolo', exit: 'Esci', locked: 'Bloccata', unlocked: 'Sbloccata',
+    cabin: 'Abitacolo', top: "Dall'alto", exit: 'Esci', locked: 'Bloccata', unlocked: 'Sbloccata',
     ask_unlock: "Sbloccare l'auto?", ask_lock: "Bloccare l'auto?",
     no_model: 'Modello non caricato: serve un file .glb/.gltf (OBJ/STL/FBX vanno convertiti)',
     place: "Tocca l'auto dove mettere", new_point: 'nuovo punto', dbl: 'doppio clic sul modello per leggere la posizione',
@@ -1150,7 +1150,7 @@ const STRINGS = {
     e_place: '📍 Posiziona', e_placing: "Tocca l'auto nell'anteprima…", e_unplaced: 'non posizionato',
     e_add: '+ Aggiungi punto', e_stats: "Statistiche sotto l'auto", e_entities: "Entita'",
     e_charge: "Presa di ricarica (si illumina quando questa entita' e' accesa/in carica)", e_power: 'Sensore potenza di carica (W o kW)', e_level: "Sensore livello batteria (%): la carrozzeria si riempie fino li'",
-    e_focus: 'Girati verso i nuovi avvisi', e_icolor: 'Colore interni', e_imat: 'Materiali interni da colorare (nomi o parti, separati da virgola)', e_cstyle: 'Animazione ricarica (serve il punto presa di ricarica)', e_cfill: 'Batteria che si riempie', e_cbreathe: 'Respiro leggero', e_cnone: 'Nessuna (solo anelli sulla presa)', e_theme: 'Tema della scena', e_auto: 'Come Home Assistant', e_light: 'Chiaro', e_dark: 'Scuro',
+    e_focus: 'Girati verso i nuovi avvisi', e_icolor: 'Colore interni', e_imat: 'Materiali interni da colorare (nomi o parti, separati da virgola)', e_cstyle: 'Animazione ricarica (serve il punto presa di ricarica)', e_cfill: 'Batteria che si riempie', e_cbreathe: 'Respiro leggero', e_cnone: 'Nessuna (solo anelli sulla presa)', e_theme: 'Tema della scena', e_cabbtn: 'Pulsante Abitacolo', e_topbtn: "Pulsante vista dall'alto", e_low: 'Avviso livello basso sotto (%), punto arancione', e_auto: 'Come Home Assistant', e_light: 'Chiaro', e_dark: 'Scuro',
     white: 'Bianco', black: 'Nero', grey: 'Grigio', navy: 'Blu notte', blue: 'Blu', green: 'Verde', red: 'Rosso',
   },
 };
@@ -1219,7 +1219,11 @@ class Car3dCard extends HTMLElement {
           .pill ha-icon{--mdc-icon-size:18px;color:#7cc4ff}
           .lockbtn{top:8px;right:10px}
           .lockbtn.bad{border-color:#ff5a5a;color:#ff8a8a}
-          .cabbtn{bottom:10px;right:10px;box-shadow:0 0 10px #3aa0ff44}
+          .views{position:absolute;bottom:10px;right:10px;display:flex;gap:6px}
+          .views .pill{position:static;box-shadow:0 0 10px #3aa0ff44}
+          .hs.low{border-color:#ffa726;box-shadow:0 0 12px #ffa726aa}
+          .hs.low ha-icon{color:#ffb74d}
+          .wrap.light .hs.low{border-color:#f57c00}
           .hs{border:1px solid #3aa0ff;border-radius:14px;background:#0b0f16d9;color:#e8f1ff;
             font-size:12px;padding:3px 8px;white-space:nowrap;display:flex;gap:4px;align-items:center;
             box-shadow:0 0 10px #3aa0ff66;cursor:pointer;transform:translateY(-50%)}
@@ -1264,7 +1268,10 @@ class Car3dCard extends HTMLElement {
             interpolation-decay="160" min-camera-orbit="auto auto 0.05m"></model-viewer>
           <div class="title">${esc(c.name)}</div>
           ${c.lock ? '<div class="pill lockbtn"><ha-icon></ha-icon><span></span></div>' : ''}
-          ${hasCabin ? `<div class="pill cabbtn"><ha-icon icon="mdi:car-seat"></ha-icon><span>${this._t('cabin')}</span></div>` : ''}
+          <div class="views">
+            ${c.top_button !== false ? `<div class="pill topbtn"><ha-icon icon="mdi:arrow-collapse-down"></ha-icon><span>${this._t('top')}</span></div>` : ''}
+            ${hasCabin && c.cabin_button !== false ? `<div class="pill cabbtn"><ha-icon icon="mdi:car-seat"></ha-icon><span>${this._t('cabin')}</span></div>` : ''}
+          </div>
           <div class="place"></div>
           ${c.debug ? `<div class="dbg">${this._t('dbl')}</div>` : ''}
         </div>
@@ -1307,7 +1314,8 @@ class Car3dCard extends HTMLElement {
     if (!c.stats.length) box.remove();
 
     this.querySelector('.lockbtn')?.addEventListener('click', () => this._lockClick());
-    this.querySelector('.cabbtn')?.addEventListener('click', () => this._cabin(!this._inCab));
+    this.querySelector('.cabbtn')?.addEventListener('click', () => this._setView(this._view === 'cabin' ? 'out' : 'cabin'));
+    this.querySelector('.topbtn')?.addEventListener('click', () => this._setView(this._view === 'top' ? 'out' : 'top'));
 
     if (c.debug) {
       this._mv.addEventListener('dblclick', (e) => {
@@ -1502,7 +1510,7 @@ class Car3dCard extends HTMLElement {
 
   // Clear alerts: when a hotspot turns red, the camera turns to face it and the point blinks.
   _focus(h) {
-    if (this._inCab || !this._box || this._config.alert_focus === false) return;
+    if ((this._view && this._view !== 'out') || !this._box || this._config.alert_focus === false) return;
     const [x, , z] = h.pos || [0, 1, 0];
     const theta = Math.round(Math.atan2(x, z) * 180 / Math.PI);
     const mv = this._mv;
@@ -1510,43 +1518,59 @@ class Car3dCard extends HTMLElement {
     const ctr = mv.getBoundingBoxCenter();
     this._fly({ theta, phi: 68, r: null, t: [ctr.x, ctr.y, ctr.z], fov: mv.getFieldOfView() });
     clearTimeout(this._resume);
-    this._resume = setTimeout(() => { if (!this._inCab && this._config.auto_rotate !== false) mv.autoRotate = true; }, 15000);
+    this._resume = setTimeout(() => { if ((this._view || 'out') === 'out' && this._config.auto_rotate !== false) mv.autoRotate = true; }, 15000);
   }
 
   // Cabin view: the camera flies inside (cabin_target, tight orbit) and only "cabin: true" points are shown.
   // Tapping a point opens the more-info dialog: the card never sends commands by itself.
-  _cabin(on) {
+  _cabin(on) { this._setView(on ? 'cabin' : 'out'); }
+
+  // Views: 'out' (normal), 'cabin' (camera flies inside), 'top' (camera rises above the roof).
+  // Leaving either view uses the same two-phase flight back out.
+  _setView(v) {
     const c = this._config;
     const mv = this._mv;
     if (!this._box) return;
-    this._inCab = on;
-    this.querySelector('.wrap').classList.toggle('incab', on);
-    const btn = this.querySelector('.cabbtn');
-    btn.querySelector('ha-icon').setAttribute('icon', on ? 'mdi:exit-run' : 'mdi:car-seat');
-    btn.querySelector('span').textContent = this._t(on ? 'exit' : 'cabin');
-    const theta = c.cabin_theta ?? 180;
+    const prev = this._view || 'out';
+    this._view = v;
+    this._inCab = v === 'cabin';
+    this.querySelector('.wrap').classList.toggle('incab', v === 'cabin');
+    const label = (sel, key, icon, active) => {
+      const btn = this.querySelector(sel);
+      if (!btn) return;
+      btn.querySelector('ha-icon').setAttribute('icon', active ? 'mdi:exit-run' : icon);
+      btn.querySelector('span').textContent = this._t(active ? 'exit' : key);
+    };
+    label('.cabbtn', 'cabin', 'mdi:car-seat', v === 'cabin');
+    label('.topbtn', 'top', 'mdi:arrow-collapse-down', v === 'top');
     mv.autoRotate = false;
+    clearTimeout(this._resume); // no pending auto-rotate while in a special view
     mv.maxFieldOfView = '110deg';
-    if (on) {
-      if (!this._outside) {
-        const o = mv.getCameraOrbit();
-        this._outside = { r: o.radius, fov: mv.getFieldOfView() };
-      }
-      const orb = this._parseOrbit(c.cabin_orbit || `${theta}deg 55deg 1.1m`);
+    if (v !== 'out' && !this._outside) {
+      const o = mv.getCameraOrbit();
+      this._outside = { r: o.radius, fov: mv.getFieldOfView() };
+    }
+    if (v !== 'out') mv.minCameraOrbit = 'auto 0deg 0.05m'; // allow looking straight down
+    const ctr = mv.getBoundingBoxCenter();
+    const back = this._outside || { r: 8, fov: 30 };
+    if (v === 'cabin') {
+      const orb = this._parseOrbit(c.cabin_orbit || `${c.cabin_theta ?? 180}deg 55deg 1.1m`);
       const t = this._toWorld(c.cabin_target || [0, 0.48, 0.15]).split(' ').map(parseFloat);
-      this._fly({ theta: orb[0], phi: orb[1], r: orb[2], t, fov: parseFloat(c.cabin_fov || '90'), dip: 28 });
+      this._fly({ theta: orb[0], phi: orb[1], r: orb[2], t, fov: parseFloat(c.cabin_fov || '90'), dip: prev === 'out' ? 28 : 0 });
+    } else if (v === 'top') {
+      // straight above, nose pointing up on screen; a bit farther so the whole car fits
+      this._fly({ theta: 180, phi: 0.5, r: back.r * 1.4, t: [ctr.x, ctr.y, ctr.z], fov: back.fov });
     } else {
-      const ctr = this._mv.getBoundingBoxCenter();
       const out = this._parseOrbit(c.camera_orbit || '35deg 70deg auto');
-      const back = this._outside || { r: 8, fov: 30 };
       const cur = mv.getCameraOrbit().theta * 180 / Math.PI;
-      // 1) back straight out through the rear window, 2) then swing round to the usual view
+      // 1) back straight out, 2) then swing round to the usual view
       this._fly({ theta: cur, phi: 78, r: back.r, t: [ctr.x, ctr.y, ctr.z], fov: back.fov, ms: 1100 }, () => this._fly({ theta: out[0], phi: out[1], r: back.r, t: [ctr.x, ctr.y, ctr.z], fov: back.fov, ms: 900 }, () => {
-        if (this._inCab) return;
+        if (this._view !== 'out') return;
         mv.cameraTarget = 'auto auto auto';
         mv.cameraOrbit = c.camera_orbit || '35deg 70deg auto';
         mv.fieldOfView = 'auto';
         mv.maxFieldOfView = 'auto';
+        mv.minCameraOrbit = 'auto auto 0.05m';
         this._outside = null;
         if (c.auto_rotate !== false) mv.autoRotate = true;
       }));
@@ -1633,6 +1657,9 @@ class Car3dCard extends HTMLElement {
         if (bad && this._alerted && !this._alerted.has(i)) this._focus(h); // only on a new alert
         if (this._alerted) this._alerted[bad ? 'add' : 'delete'](i);
       }
+      const lv = this._st(h.charge ? h.level : h.entity);
+      const n = lv ? parseFloat(lv.state) : NaN;
+      b.classList.toggle('low', h.low != null && !isNaN(n) && n < Number(h.low) && !b.classList.contains('bad'));
       b.querySelector('span').textContent = h.label ? `${h.label} ${txt}` : txt;
     });
     this.querySelectorAll('.st').forEach((d) => { d.querySelector('.v').textContent = this._fmt(d.dataset.entity); });
@@ -1751,7 +1778,7 @@ class Car3dCardEditor extends HTMLElement {
       <div class="sec">${t('e_stats')}</div>
       <div class="stats"></div>`;
 
-    this.querySelector('.base').appendChild(this._form(c, [
+    this.querySelector('.base').appendChild(this._form({ ...c, cabin_button: c.cabin_button !== false, top_button: c.top_button !== false }, [
       { name: 'name', label: t('e_name'), selector: { text: {} } },
       { name: 'model', label: t('e_model'), selector: { text: {} } },
       { name: 'lock', label: t('e_lock'), selector: { entity: {} } },
@@ -1762,6 +1789,8 @@ class Car3dCardEditor extends HTMLElement {
         { value: 'fill', label: t('e_cfill') }, { value: 'breathe', label: t('e_cbreathe') }, { value: 'none', label: t('e_cnone') }] } } },
       { name: 'theme', label: t('e_theme'), selector: { select: { mode: 'dropdown', options: [
         { value: 'auto', label: t('e_auto') }, { value: 'light', label: t('e_light') }, { value: 'dark', label: t('e_dark') }] } } },
+      { name: 'cabin_button', label: t('e_cabbtn'), selector: { boolean: {} } },
+      { name: 'top_button', label: t('e_topbtn'), selector: { boolean: {} } },
     ], (v) => this._set(v)));
 
     this.querySelectorAll('.sw button').forEach((b) => b.addEventListener('click', () => this._set({ color: b.dataset.c })));
@@ -1795,6 +1824,7 @@ class Car3dCardEditor extends HTMLElement {
         { name: 'label', label: t('e_label'), selector: { text: {} } },
         { name: 'cabin', label: t('e_cabin'), selector: { boolean: {} } },
         { name: 'charge', label: t('e_charge'), selector: { boolean: {} } },
+        { name: 'low', label: t('e_low'), selector: { number: { min: 1, max: 99, step: 1, mode: 'box' } } },
         ...(h.charge ? [{ name: 'power', label: t('e_power'), selector: { entity: { domain: 'sensor' } } },
           { name: 'level', label: t('e_level'), selector: { entity: { domain: 'sensor' } } }] : []),
       ], (v) => { const hs = [...c.hotspots]; hs[i] = { ...h, ...v }; this._set({ hotspots: hs }); }));

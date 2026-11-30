@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0
+- **Top view**: new button next to Cabin, the camera flies above the roof and back out the same way.
+- `cabin_button` / `top_button` options (also in the editor) to show only the views you want.
+- **Low level warning**: hotspot option `low` turns a battery/fuel point orange below the threshold.
+
 ## 1.2.0
 - `<model-viewer>` is now bundled in `dist/car-3d-card.js`: no JavaScript is loaded from a CDN, works offline.
 - All names, icons and config values are HTML-escaped before rendering (entity friendly names can no longer inject markup).

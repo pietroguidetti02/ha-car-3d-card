@@ -94,7 +94,9 @@
     card._cabin(true); await wait(3200);
     states['switch.ev_wheel_heat'] = { ...states['switch.ev_wheel_heat'], state: 'off' }; card.hass = { ...hass };
     await wait(900);
-    card._cabin(false); await wait(2000);
+    card._cabin(false); await wait(2400);
+    card._setView('top'); await wait(2400);
+    card._setView('out'); await wait(2400);
     window.__done = true;
   });
 </script>

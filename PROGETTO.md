@@ -60,3 +60,8 @@ car-3d-card/
 ## v1.1.0 (28/11/2026)
 Release pubblicata su GitHub: colori esatti, animazione ricarica a batteria (fill/breathe/none), avvisi chiari, tema chiaro/scuro, colore interni, volo animato nell'abitacolo.
 File solo locali (nel .gitignore, contengono IP/foto private): `tools/cattura_ha.py`, `tools/cattura_cabina_ha.py`, `docs/_*`, modelli `.glb`.
+
+## v1.2.0 / v1.3.0 (30/11/2026)
+- Il sorgente e' `src/car-3d-card.js`. `python tools/build.py` crea `dist/car-3d-card.js` unendo model-viewer (`vendor/`, niente CDN) e la card: **ricostruire sempre dopo ogni modifica** e copiare dist in HA.
+- Testi nell'HTML passano da `esc()` (richiesta revisore HACS).
+- 1.3.0: vista dall'alto (`_setView('top')`), pulsanti disattivabili, avviso livello basso `low`.
