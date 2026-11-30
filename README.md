@@ -20,7 +20,7 @@ to show climate, heated seats and steering wheel.
 Existing 3D car cards are tied to one brand or one integration. Car 3D Card works with **any car and any
 integration**: you bring a `.glb` model, it pins **any Home Assistant entity** on it.
 
-- 🧊 **Any 3D model** (`.glb` / `.gltf`), rendered by Google's [`<model-viewer>`](https://modelviewer.dev/).
+- 🧊 **Any 3D model** (`.glb` / `.gltf`), rendered by Google's [`<model-viewer>`](https://modelviewer.dev/), bundled in the card (no CDN).
 - 📍 **Hotspots placed by tapping the car** in the visual editor. Positions are normalized to the model,
   so they survive a model change.
 - 🎨 **Body recoloring** with metallic and gloss sliders, so a free model can wear your car's exact paint.
@@ -158,11 +158,14 @@ stats:
 `anteprima.html` is a standalone preview with fake Home Assistant data:
 `python -m http.server 8765` in the repo, then open
 `http://localhost:8765/anteprima.html?model=models/my-car.glb&paint=paint`.
+The card source is `src/car-3d-card.js`; `python tools/build.py` bundles it with `vendor/model-viewer.min.js` into `dist/`.
 `python tools/screenshots.py my-car.glb paint` regenerates the images in `docs/` (Playwright + Edge).
 Models go in `models/`, which is git-ignored.
 
 ## License
-MIT. `<model-viewer>` is Apache-2.0 (loaded from jsDelivr). 3D models are not included.
+MIT. The release file bundles `<model-viewer>` 3.5.0 (Apache-2.0) and three.js (MIT), so nothing is loaded
+from a CDN and the card works on offline installs. Only Draco/KTX2-compressed models make model-viewer fetch
+its decoders from Google's gstatic.com; uncompressed `.glb` files need nothing external. 3D models are not included.
 
 ## Support
 

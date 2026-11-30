@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+- `<model-viewer>` is now bundled in `dist/car-3d-card.js`: no JavaScript is loaded from a CDN, works offline.
+- All names, icons and config values are HTML-escaped before rendering (entity friendly names can no longer inject markup).
+
 ## 1.1.0 - 2026-11-27
 - **Fix: body colors are now accurate.** Colors were passed to the renderer as linear values and looked much
   lighter than picked. If you tuned a color by eye on 1.0.0, pick it again.
