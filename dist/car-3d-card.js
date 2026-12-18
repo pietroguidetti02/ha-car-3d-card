@@ -1,6 +1,8 @@
 /* Car 3D Card - built file. Source: src/car-3d-card.js (MIT).
- * Includes @google/model-viewer 3.5.0 (Apache-2.0, https://github.com/google/model-viewer) and three.js (MIT). */
+ * Includes @google/model-viewer 3.5.0 (Apache-2.0, https://github.com/google/model-viewer) and three.js (MIT).
+ * dist/draco_* (Draco, Apache-2.0) and dist/basis_transcoder.* (Basis Universal, Apache-2.0) are the decoders model-viewer uses for compressed models. */
 (()=>{
+{const b=new URL('./',import.meta.url).href,M=self.ModelViewerElement||(self.ModelViewerElement={});M.dracoDecoderLocation||(M.dracoDecoderLocation=b);M.ktx2TranscoderLocation||(M.ktx2TranscoderLocation=b);}
 /**
  * @license
  * Copyright 2017 Google LLC
@@ -1115,7 +1117,7 @@ var Dx=function(t,e,i,n){for(var r,s=arguments.length,a=s<3?e:null===n?n=Object.
  * cabin_target: [0, 0.48, 0.15]   cabin_orbit: "180deg 55deg 1.1m"   cabin_fov: "90deg"
  * stats: [sensor.my_car_odometer, { entity: sensor.my_car_range, name: Range }]
  */
-const VERSION = '1.3.0';
+const VERSION = '1.3.1';
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
 console.info(`%c CAR-3D-CARD %c ${VERSION} `, 'color:#fff;background:#3aa0ff;font-weight:700', 'color:#3aa0ff;background:#0b0f16');
@@ -1279,7 +1281,13 @@ class Car3dCard extends HTMLElement {
       </ha-card>`;
     this._mv = this.querySelector('model-viewer');
     this._mv.addEventListener('load', () => { this._placeHotspots(); this._paint(); this._paintInterior(); });
-    this._mv.addEventListener('error', () => { this.querySelector('.title').textContent = this._t('no_model'); });
+    this._mv.addEventListener('error', (e) => {
+      // show the real reason (load failure, WebGL lost...) instead of a generic message
+      const d = e.detail || {};
+      const why = [d.type, d.sourceError && (d.sourceError.message || d.sourceError)].filter(Boolean).join(': ');
+      console.error('car-3d-card:', why, d);
+      this.querySelector('.title').textContent = d.type === 'loadfailure' || !d.type ? `${this._t('no_model')} (${why || '?'})` : `3D: ${why}`;
+    });
 
     // Placing from the editor: a tap (not a drag) while "Place" is active
     let down = null;

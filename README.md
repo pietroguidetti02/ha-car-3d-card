@@ -49,7 +49,8 @@ integration**: you bring a `.glb` model, it pins **any Home Assistant entity** o
 2. Install **Car 3D Card** and reload the browser.
 
 ### Manual
-Copy `dist/car-3d-card.js` to `config/www/car3d/` and add it as a dashboard resource:
+Copy the files in `dist/` to `config/www/car3d/` (`car-3d-card.js`, plus the `draco_*` and `basis_transcoder.*`
+decoders, needed only for Draco/KTX2-compressed models) and add it as a dashboard resource:
 `/local/car3d/car-3d-card.js` (type: JavaScript module).
 
 ## Get a 3D model
@@ -168,8 +169,8 @@ Models go in `models/`, which is git-ignored.
 
 ## License
 MIT. The release file bundles `<model-viewer>` 3.5.0 (Apache-2.0) and three.js (MIT), so nothing is loaded
-from a CDN and the card works on offline installs. Only Draco/KTX2-compressed models make model-viewer fetch
-its decoders from Google's gstatic.com; uncompressed `.glb` files need nothing external. 3D models are not included.
+from a CDN and the card works on offline installs. The decoders for Draco/KTX2-compressed models (Draco and
+Basis Universal, both Apache-2.0) ship in `dist/` too, so no model needs anything external. 3D models are not included.
 
 ## Support
 

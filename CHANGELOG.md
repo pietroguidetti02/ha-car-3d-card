@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+- Draco and KTX2 decoders now ship in `dist/` next to the card: compressed models load offline too, nothing is fetched from gstatic.com.
+- When a model can't be loaded, the card shows the reason (e.g. 404, wrong file) instead of a generic message.
+
 ## 1.3.0
 - **Top view**: new button next to Cabin, the camera flies above the roof and back out the same way.
 - `cabin_button` / `top_button` options (also in the editor) to show only the views you want.
